@@ -113,7 +113,7 @@ Every prompt and the exact settings are in the **[Examples](https://github.com/e
 - Runs inside txt2img and img2img - no separate tab, no extra program
 - Works with the Forge Neo model folders and the **VAE / Text Encoder** selector you already use
 - **Frames** takes the place of Batch Size and shows the length of the video
-- The **ltx** UI preset and the **LTX Distilled** schedule set the official sampling recipe
+- The **LTX Video** UI preset and the **LTX Distilled** schedule set the official sampling recipe
 - A small **LTX Video** panel holds the video options
 
 ### 🧠 Forge Memory Management
@@ -176,7 +176,7 @@ These are part of the official LTX workflows and are planned, but **not in this 
 Create the `models/latent_upscale_models` folder if it is not there. Dev checkpoints, the distilled LoRAs and community files are listed in the **[Models](https://github.com/eduardoabreu81/ltx-video-forge-neo/wiki/Models)** page.
 
 6. Make sure **FFmpeg** is installed (or set its path in **Settings** → **LTX Video**)
-7. Pick the **ltx** UI preset and the checkpoint, and under **VAE / Text Encoder** select the text encoder - plus, for LTX-2.5, **both** VAEs
+7. Pick the **LTX Video** UI preset (**ltx** on an older Forge Neo) and the checkpoint, and under **VAE / Text Encoder** select the text encoder - plus, for LTX-2.5, **both** VAEs
 
 > [!Note]
 > LTX is a large model and Forge keeps its files in system RAM. With the LTX-2.5 files above, Forge used about 41-45 GiB of system RAM and about 44 GiB of VRAM on a 48 GB A40 (the models stay loaded on a large card). Plan for at least **64 GB of system RAM**.
@@ -187,7 +187,7 @@ Create the `models/latent_upscale_models` folder if it is not there. Dev checkpo
 
 | Checkpoint | Sampler | Schedule type | Steps | CFG |
 | :--- | :--- | :--- | :--- | :--- |
-| **Distilled** (the ltx preset) | Euler a | LTX Distilled | 8 | 1 |
+| **Distilled** (the LTX Video preset) | Euler a | LTX Distilled | 8 | 1 |
 | **Dev** | Euler a | LTX | 20 | 4 |
 | **Dev + distilled LoRA** | Euler a | LTX Distilled | 8 | 1 |
 
