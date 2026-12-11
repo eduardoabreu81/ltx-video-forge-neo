@@ -7,7 +7,7 @@
 <div align="center">
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
-[![Version](https://img.shields.io/badge/Version-0.1.0-brightgreen)](https://github.com/eduardoabreu81/ltx-video-forge-neo)
+[![Version](https://img.shields.io/badge/Version-0.2.0-brightgreen)](https://github.com/eduardoabreu81/ltx-video-forge-neo)
 ![Status](https://img.shields.io/badge/Status-Work_in_progress-orange)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green)](LICENSE)
 
@@ -46,6 +46,12 @@ Generate **videos with sound** with **[LTX-2.5](https://huggingface.co/Lightrick
 ---
 
 ## 🆕 What's New
+
+### v0.2.0 - Forge Neo's New Presets
+
+- **Works with Forge Neo's new UI presets** - after Forge Neo's [presets update](https://github.com/Haoming02/sd-webui-forge-classic/pull/1680) the extension stayed disabled; it now loads on the new Forge Neo and on older ones. The preset is now called **LTX Video** and shows in Forge's **Preset Editor** (Settings > System), where you can change it
+- **Frames slider on leaving LTX** - switching from an LTX checkpoint back to another model restores that preset's Frames or Batch Size slider on the new Forge Neo too
+- **Dev suggestion for Model Profiles** - with [Model Profiles](https://github.com/eduardoabreu81/sd-model-profiles-neo) installed, a **Dev 20 steps** profile is suggested for the dev checkpoint: Euler a, LTX, 20 steps, CFG 4
 
 ### v0.1.0 - First Public Preview
 
