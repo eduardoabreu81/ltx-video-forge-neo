@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "profiles": [
+    {"preset": "ltx", "name": "Dev 20 steps", "values": {"sampler": "Euler a", "scheduler": "LTX", "steps": 20, "cfg": 4}}
+  ]
+}
