@@ -109,5 +109,58 @@ class TablesTests(PresetCase):
         self.assertEqual(added["ltx_t2i_step"].default, 8)
 
 
+def forge_preset(name, arch, fps=0):
+    """A Preset of the registry, as far as the helpers read it."""
+    return types.SimpleNamespace(name=name, arch=arch, fps=fps)
+
+
+class RegistryFpsTests(PresetCase):
+    """preset_fps with the registry: the dropdown's value is a preset name, resolved through main_entry.ALL_PRESETS."""
+
+    def setUp(self):
+        ltx, wan = forge_preset("LTX Video", "ltx"), forge_preset("Wan 2.2", "wan", 16)
+        self.main_entry = module("modules_forge.main_entry", DEFAULTS={"ltx": ltx, "wan": wan},
+                                 ALL_PRESETS={p.name: p for p in (ltx, wan, forge_preset("My Wan", "wan"))})
+        self.opts = types.SimpleNamespace(forge_preset="Wan 2.2")
+        self.presets = self.load({"modules_forge.presets": registry()[0], "modules_forge.main_entry": self.main_entry,
+                                  "modules.shared": module("modules.shared", opts=self.opts)})
+
+    def test_frame_rate_by_name(self):
+        self.assertEqual(self.presets.preset_fps("LTX Video"), 0)  # none on purpose: the LTX panel sets the frames
+        self.assertEqual(self.presets.preset_fps("Wan 2.2"), 16)
+        self.assertEqual(self.presets.preset_fps("My Wan"), 16)  # a user's preset without one: its architecture's
+        self.assertEqual(self.presets.preset_fps("Gone"), 0)
+        self.assertEqual(self.presets.preset_fps("ltx"), 0)  # an architecture is not a name any more
+
+    def test_selected_preset_and_rebound_table(self):
+        self.assertEqual(self.presets.preset_fps(), 16)
+        self.opts.forge_preset = "LTX Video"
+        self.assertEqual(self.presets.preset_fps(), 0)
+        # Forge rebinds ALL_PRESETS at every UI build
+        self.main_entry.ALL_PRESETS = {"LTX Video": forge_preset("LTX Video", "ltx", 24)}
+        self.assertEqual(self.presets.preset_fps(), 24)
+
+    def test_ltx_keeps_the_batch_size_view(self):
+        from forge_ltx.ui_state import preset_frame_view
+
+        # what leaving an LTX checkpoint restores: the same view as is_video("ltx") (1) gave before the registry
+        self.assertEqual(preset_frame_view(self.presets.preset_fps("LTX Video"), 3), preset_frame_view(1, 3))
+        self.assertEqual(preset_frame_view(self.presets.preset_fps("Wan 2.2"), 17)["label"], "Frames")
+
+
+class TablesFpsTests(PresetCase):
+    """preset_fps before the registry: the value is the architecture, and is_video answers for it."""
+
+    def test_frame_rate_by_architecture(self):
+        frames = {"wan": 16}
+        opts = types.SimpleNamespace(forge_preset="wan")
+        presets = self.load({"modules_forge.presets": module("modules_forge.presets",
+                                                             PresetArch=enum.Enum("PresetArch", {"sd": 1, "wan": 2}),
+                                                             is_video=lambda arch: frames.get(arch, 1)),
+                             "modules.shared": module("modules.shared", opts=opts)})
+        self.assertFalse(presets.uses_registry())
+        self.assertEqual((presets.preset_fps("ltx"), presets.preset_fps("wan"), presets.preset_fps()), (1, 16, 16))
+
+
 if __name__ == "__main__":
     unittest.main()

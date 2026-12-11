@@ -56,6 +56,41 @@ def uses_registry() -> bool:
     return hasattr(presets, "register_arch")
 
 
+def _selected() -> str:
+    """The UI preset in use, as Forge keeps it in shared.opts.forge_preset: its name with the registry ("LTX Video", or
+    a user's own from the Presets Editor), its architecture before it ("ltx")."""
+    from modules import shared
+
+    return getattr(shared.opts, "forge_preset", None) or ""
+
+
+def _registry_preset(name: str):
+    """The registry's Preset of that name, None when Forge has none by it. main_entry rebinds ALL_PRESETS at every UI
+    build, so it is read at call time."""
+    from modules_forge import main_entry
+
+    return getattr(main_entry, "ALL_PRESETS", {}).get(name)
+
+
+def preset_fps(name: str | None = None) -> int:
+    """The frame rate of a UI preset, which steps Forge's Frames slider; 0 or 1 is not a video preset (Batch size).
+    name is the preset as the UI Preset dropdown gives it, the selected one by default.
+      - registry: the preset's fps, else its architecture's default's (as Forge's on_preset_change reads it); 0 when
+        Forge has no such preset. LTX Video has none on purpose (see above);
+      - before it: presets.is_video of the name, which is the architecture then: Wan's 16, 1 for the rest, ltx too."""
+    if name is None:
+        name = _selected()
+    if not uses_registry():
+        return presets.is_video(name)
+    found = _registry_preset(name)
+    if found is None:
+        return 0
+    from modules_forge import main_entry
+
+    default = getattr(main_entry, "DEFAULTS", {}).get(found.arch, found)
+    return found.fps or default.fps or 0
+
+
 def preset() -> dict:
     """The preset for register_arch: the same values in txt2img, Hires. fix and img2img, with the Shift slider shown; a
     size of 0 keeps the one on screen, as in Forge's own presets. No frame rate, so Batch size stays (see above)."""

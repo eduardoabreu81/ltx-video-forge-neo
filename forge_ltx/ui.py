@@ -109,6 +109,7 @@ class Panel:
         native = [COMPONENTS[f"{self.tab}_{name}"] for name in NATIVE_CONTROLS]
         checkpoint = COMPONENTS["setting_sd_model_checkpoint"]
         modules = COMPONENTS["setting_sd_modules"]
+        # the UI Preset dropdown: the preset's name with Forge Neo's preset registry, its architecture before it
         preset = COMPONENTS.get("forge_ui_preset")
         duration = COMPONENTS[f"{self.tab}_ltx_duration"]
         defaults = [{key: getattr(c, key) for key in ("minimum", "maximum", "step", "label", "visible", "choices", "interactive")
@@ -145,8 +146,8 @@ class Panel:
             if entering:
                 saved["native"] = [dict(config, value=value) for config, value in zip(defaults, values)]
                 if preset_value is not None:
-                    from modules_forge.presets import is_video
-                    saved["native"][0].update(preset_frame_view(is_video(preset_value), values[0]))
+                    from .native.presets import preset_fps
+                    saved["native"][0].update(preset_frame_view(preset_fps(preset_value), values[0]))
             updates = [gr.update() for _ in native]
             frames = values[0]
             if active:
