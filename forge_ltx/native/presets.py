@@ -1,7 +1,7 @@
 """An "ltx" UI preset, added at runtime, in whichever preset system the installed Forge Neo has:
   - the preset registry (Forge Neo's presets rewrite): presets are JSON files, and an extension adds an architecture
     with register_arch from on_ui_settings, since Forge clears them before every UI build. The preset then shows in the
-    Presets Editor, where the user can change it (user.json keeps the changes);
+    Preset Editor, where the user can change it (user.json keeps the changes);
   - before it: PresetArch gains a member and the preset's options are registered through Forge Neo's own
     presets.register, so they match every other preset (as in the H3 and Qwen-Image 2.1 extensions).
 
@@ -58,7 +58,7 @@ def uses_registry() -> bool:
 
 def _selected() -> str:
     """The UI preset in use, as Forge keeps it in shared.opts.forge_preset: its name with the registry ("LTX Video", or
-    a user's own from the Presets Editor), its architecture before it ("ltx")."""
+    a user's own from the Preset Editor), its architecture before it ("ltx")."""
     from modules import shared
 
     return getattr(shared.opts, "forge_preset", None) or ""
