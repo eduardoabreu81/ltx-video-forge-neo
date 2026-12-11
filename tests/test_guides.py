@@ -21,8 +21,9 @@ if FORGE:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
     from make_dit_reference import F, H, W, scenarios
 
-# pixel frames of a clip with F latent frames, and the pixel frame the reference guide stands for
-FRAMES = (F - 1) * 8 + 1
+    # pixel frames of a clip with F latent frames (F comes with the reference scenarios, so only with Forge)
+    FRAMES = (F - 1) * 8 + 1
+# the pixel frame the reference guide stands for
 GUIDE_FRAME = 16
 
 

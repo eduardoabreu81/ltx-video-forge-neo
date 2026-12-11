@@ -120,7 +120,8 @@ class LowRankTests(unittest.TestCase):
         with lora.low_rank(nn.Sequential(layer)) as moved:
             self.assertEqual(moved, 0)
 
-
+    # the stand-ins above cover native/lora.py; the DiT itself is built with Forge's operations
+    @unittest.skipUnless(FORGE, "needs a Forge Neo checkout (LTX_FORGE_DIR)")
     def test_the_dit_forward_runs_its_loras_as_low_rank_terms(self):
         from backend.operations import using_forge_operations
 
