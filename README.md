@@ -53,12 +53,7 @@ Generate **videos with sound** with **[LTX-2.5](https://huggingface.co/Lightrick
 - **Frames slider on leaving LTX** - switching from an LTX checkpoint back to another model restores that preset's Frames or Batch Size slider on the new Forge Neo too
 - **Dev suggestion for Model Profiles** - with [Model Profiles](https://github.com/eduardoabreu81/sd-model-profiles-neo) installed, a **Dev 20 steps** profile is suggested for the dev checkpoint: Euler a, LTX, 20 steps, CFG 4
 
-### v0.1.0 - First Public Preview
-
-- **LTX-2.5, LTX-2.3 and LTX-2** - text-to-video with sound, on Forge Neo's own loader, samplers and memory management
-- **First and last frame** - start from a picture, end on another, or both
-- **Two stages** - generate at half the size, upscale x2 and refine, as the official LTX workflows do: sharper and faster than one stage at full size
-- **Dev checkpoints and LoRAs** - the dev models with real CFG, and the distilled LoRA for 8 steps
+Full version history: [Changelog](https://github.com/eduardoabreu81/ltx-video-forge-neo/wiki/Changelog) on the wiki.
 
 ---
 
