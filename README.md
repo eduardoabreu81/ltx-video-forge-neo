@@ -26,7 +26,7 @@ Generate **videos with sound** with **[LTX-2.5](https://huggingface.co/Lightrick
 </div>
 
 > [!Important]
-> **Work in progress - first preview.** This is an early version: it works, but it has only been tested on one card (a 48 GB NVIDIA A40 with plenty of system RAM), and several features of the official LTX workflows are not here yet - see [What is not here yet](#-what-is-not-here-yet). Expect rough edges, and please [report what you find](https://github.com/eduardoabreu81/ltx-video-forge-neo/issues).
+> **Work in progress - first preview.** This is an early version: it works, but it has only been tested on one card (a 48 GB NVIDIA A40 with plenty of system RAM), and several features of the official LTX workflows are not supported - see [Not supported](#-not-supported). Expect rough edges, and please [report what you find](https://github.com/eduardoabreu81/ltx-video-forge-neo/issues).
 >
 > This extension requires an up-to-date **Forge Neo** (the `neo` branch, version 2.30 or later, with comfy-kitchen 0.2.37). On an older version it stays disabled and tells you so in the console - Forge Neo itself keeps working as usual.
 
@@ -37,7 +37,7 @@ Generate **videos with sound** with **[LTX-2.5](https://huggingface.co/Lightrick
 - [What's New](#-whats-new)
 - [Examples](#-examples)
 - [Features](#-features)
-- [What is not here yet](#-what-is-not-here-yet)
+- [Not supported](#-not-supported)
 - [Installation](#-installation)
 - [Recommended Settings](#%EF%B8%8F-recommended-settings)
 - [Tips](#-tips)
@@ -134,15 +134,15 @@ Every prompt and the exact settings are in the **[Examples](https://github.com/e
 
 ---
 
-## 🚧 What is not here yet
+## 🚧 Not supported
 
-These are part of the official LTX workflows and are planned, but **not in this version**:
+These are part of the official LTX workflows, but **not of this extension**:
 
-- **Prompt enhancer** - the official workflow can rewrite a short prompt into the long description LTX was trained on. Until it is here, write the long description yourself (see [Tips](#-tips))
-- **Diffusion video decoder** (`ltx-2.5-video-vae-bf16`) - use the convolutional VAE (`ltx-2.5-video-vae-conv-bf16`) for now
+- **Prompt enhancer** - the official workflow can rewrite a short prompt into the long description LTX was trained on. Write the long description yourself (see [Tips](#-tips))
+- **Diffusion video decoder** (`ltx-2.5-video-vae-bf16`) - use the convolutional VAE (`ltx-2.5-video-vae-conv-bf16`)
 - **GGUF checkpoints** and **NVFP4** files
 - **Reference audio and pictures** (ID-LoRA, IC-LoRAs), **pose, depth and edge control**, audio-to-video, extend and retake
-- **Smaller cards** - only a 48 GB card has been tested; 24 GB and 16 GB cards may work with Never OOM, but this is not checked yet
+- **Smaller cards** - only a 48 GB card has been tested; 24 GB and 16 GB cards may work with Never OOM, but have not been tested
 
 ---
 
