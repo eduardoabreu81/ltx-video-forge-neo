@@ -42,9 +42,16 @@ def capture(component, **kwargs):
         if elem_id in ("txt2img_batch_size", "img2img_batch_size"):
             key = elem_id.replace("batch_size", "ltx_duration")
             if key not in COMPONENTS:
-                COMPONENTS[key] = gr.Markdown(value="", visible=False, elem_id=key)
+                COMPONENTS[key] = start_hidden(gr.Markdown(value="", visible=False, elem_id=key))
         if elem_id in ("setting_sd_model_checkpoint", "setting_sd_modules", "forge_ui_preset"):
             bind_all(elem_id)
+
+
+def start_hidden(component):
+    """Forge's Gradio 6 port turns visible=False into "hidden" for anything with an elem_id, and a "hidden" component
+    updated before its tab is first opened (hide on load, show for the checkpoint) stays hidden. On Gradio 4 nothing changes."""
+    component.visible = False
+    return component
 
 
 class Panel:
@@ -52,6 +59,7 @@ class Panel:
         self.tab = "img2img" if is_img2img else "txt2img"
         self.saved = gr.State({"active": False})
         with gr.Accordion("LTX Video", open=False, visible=False, elem_id=f"{self.tab}_ltx_panel") as self.accordion:
+            start_hidden(self.accordion)
             self.output = gr.Radio(["Video", "Still image"], value="Video", label="Output", elem_id=f"{self.tab}_ltx_output")
             with gr.Row():
                 self.audio = gr.Checkbox(value=True, label="Include generated audio", elem_id=f"{self.tab}_ltx_audio")
