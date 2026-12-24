@@ -55,6 +55,11 @@ AUDIO = {
 }
 
 
+# the BigVGAN vocoders with the plain random weights below reach activations in the millions and a waveform clamped to +-1
+# at almost every sample; at half of them it stays in range and both the base audio and the bandwidth extension count
+BIGVGAN = ("vocoder.vocoder.", "vocoder.bwe_generator.")
+
+
 def randomize(torch, module):
     g = torch.Generator().manual_seed(0)
     with torch.no_grad():
@@ -66,6 +71,8 @@ def randomize(torch, module):
             if "std-of-means" in name:
                 values = values.abs() + 0.5
             elif name.endswith((".alpha", ".beta")):
+                values = values * 0.5
+            elif name.startswith(BIGVGAN):
                 values = values * 0.5
             tensor.copy_(values.half().float())  # exact in fp16, so the fixture stores half the bytes
 
@@ -111,6 +118,8 @@ def main():
         randomize(torch, vae)
         with torch.no_grad():
             waveform = vae.decode(latents.clone())
+            if (waveform.abs() >= 1).float().mean() > 0.01:
+                raise RuntimeError(f"audio {name}: the reference waveform is clamped, so it would hide differences")
             encoded = vae.normalizer.normalize(DiagonalGaussianDistribution(vae.autoencoder.encode(mel.clone())).mode())
         result["audio"][name] = {"config": config, "state_dict": half_state(vae), "latents": latents,
                                  "waveform": waveform, "mel": mel, "encoded": encoded, "output_sample_rate": vae.output_sample_rate}
