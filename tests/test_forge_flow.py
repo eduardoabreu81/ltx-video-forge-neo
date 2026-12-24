@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from forge_env import FIXTURES, FORGE, headers
 
@@ -20,7 +21,7 @@ if FORGE:
 
     from forge_ltx.contracts import GenerationRequest, LTXError
     from forge_ltx.models import inspect_model, resolve_components
-    from forge_ltx.native import detect, model, patches, schedules, vae
+    from forge_ltx.native import detect, engine, model, patches, schedules, vae
     from forge_ltx.native.forge_dit import ForgeLTXAV
     from forge_ltx.native.streams import Generation, stream_shapes
 
@@ -213,6 +214,34 @@ class ForgeDiTTests(unittest.TestCase):
                 expected = shapes.pack(*stored["outputs"]["t2v"])
                 torch.testing.assert_close(out, expected, rtol=1e-4, atol=1e-5)
                 self.assertEqual((H, W, T_AUDIO), (vx.shape[3], vx.shape[4], ax.shape[2]))
+
+
+@unittest.skipUnless(FORGE, "needs a Forge Neo checkout (LTX_FORGE_DIR)")
+class EngineTests(unittest.TestCase):
+    def test_engine_builds_on_forge(self):
+        # Forge's own CLIP, VAE and UNet patchers around our modules: they read attributes of the models they get, and
+        # the audio VAE is not shaped like the video VAEs Forge knows (issue #2)
+        reference = torch.load(FIXTURES / "ltx_dit_tiny_reference.pt", weights_only=False)
+        for variant, layout in (("2.0", "2.0"), ("2.3", "2.3"), ("2.5", "2.3")):
+            with self.subTest(variant=variant):
+                with using_forge_operations(device=torch.device("cpu"), dtype=torch.float32):
+                    dit = ForgeLTXAV(**reference[variant]["config"]).eval()
+                # what Forge's loader sets on the transformer before it builds the engine
+                dit.storage_dtype = dit.computation_dtype = torch.float32
+                dit.load_device = dit.initial_device = dit.offload_device = torch.device("cpu")
+                with using_forge_operations(device=torch.device("meta"), dtype=torch.float32):
+                    pair = vae.AutoencoderLTXAV(layout, layout)
+                text_encoder = torch.nn.Module()
+                text_encoder.ltx_tokenizer = object()
+                text_encoder.text_embedding_projection = torch.nn.Identity()
+                config = model.LTXAV({"image_model": "ltxav", "version": variant})
+                config.model_type = config.model_type({})  # as Forge's split_state_dict does
+                with mock.patch.object(engine, "LTXTextEngine"):
+                    built = engine.LTXEngine(config, {"text_encoder": text_encoder, "vae": pair, "transformer": dit})
+                self.assertEqual(built.ltx_version, variant)
+                self.assertIs(built.forge_objects.vae.first_stage_model, pair.video)
+                self.assertIs(built.audio_vae.first_stage_model, pair.audio)
+                self.assertEqual((built.audio_vae.latent_channels, built.audio_vae.vae_dtype), (8, torch.float32))
 
 
 if __name__ == "__main__":

@@ -324,6 +324,11 @@ class AudioVAE(nn.Module):
                                           audio_latent_downsample_factor=LATENT_DOWNSAMPLE_FACTOR, is_causal=self.autoencoder.is_causal,
                                           start_end=False)
 
+    @property
+    def decoder(self):
+        # Forge's VAE patcher looks at model.decoder; a property keeps the state dict keys as published
+        return self.autoencoder.decoder
+
     def _statistics(self, latents, fn):
         channels, freq = latents.shape[1], latents.shape[3]
         tokens, _ = self.patchifier.patchify(latents)
