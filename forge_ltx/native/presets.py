@@ -91,6 +91,19 @@ def preset_fps(name: str | None = None) -> int:
     return found.fps or default.fps or 0
 
 
+def shows_preset(name: str, is_img2img: bool, values) -> bool:
+    """Whether the controls on screen (batch size, batch count, sampler, schedule, CFG, steps) are the ones the UI
+    preset sets, as right after Forge's preset switch. Without the registry there is no telling: False."""
+    found = _registry_preset(name) if uses_registry() else None
+    if found is None:
+        return False
+    own = found.i2i if is_img2img else found.t2i
+    batch_size, _, sampler, scheduler, cfg, steps = values
+    # Forge leaves CFG and steps alone when the preset has 0
+    return ((batch_size, sampler, scheduler) == (own.batch_size, own.sampler, own.scheduler)
+            and (own.cfg <= 0 or cfg == own.cfg) and (own.step <= 0 or steps == own.step))
+
+
 def preset() -> dict:
     """The preset for register_arch: the same values in txt2img, Hires. fix and img2img, with the Shift slider shown; a
     size of 0 keeps the one on screen, as in Forge's own presets. No frame rate, so Batch size stays (see above)."""

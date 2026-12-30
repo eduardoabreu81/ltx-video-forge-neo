@@ -140,6 +140,18 @@ class RegistryFpsTests(PresetCase):
         self.main_entry.ALL_PRESETS = {"LTX Video": forge_preset("LTX Video", "ltx", 24)}
         self.assertEqual(self.presets.preset_fps(), 24)
 
+    def test_the_controls_right_after_a_preset_switch(self):
+        first = types.SimpleNamespace(batch_size=81, sampler="Euler", scheduler="Simple", cfg=1.0, step=4)
+        self.main_entry.ALL_PRESETS["Wan 2.2"].t2i = first
+        self.main_entry.ALL_PRESETS["Wan 2.2"].i2i = types.SimpleNamespace(**{**vars(first), "step": 0})
+        shows = self.presets.shows_preset
+        self.assertTrue(shows("Wan 2.2", False, (81, 3, "Euler", "Simple", 1, 4)))
+        self.assertFalse(shows("Wan 2.2", False, (81, 3, "Euler", "Simple", 1, 8)))
+        self.assertFalse(shows("Wan 2.2", False, (121, 1, "Euler", "Simple", 1, 4)))
+        # no steps of its own: Forge keeps the ones on screen
+        self.assertTrue(shows("Wan 2.2", True, (81, 3, "Euler", "Simple", 1, 30)))
+        self.assertFalse(shows("Gone", False, (81, 3, "Euler", "Simple", 1, 4)))
+
     def test_ltx_keeps_the_batch_size_view(self):
         from forge_ltx.ui_state import preset_frame_view
 

@@ -2,6 +2,8 @@
 the clip, cancellation and bad input."""
 
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from forge_ltx.contracts import LTXError
-from forge_ltx.media import ExportCancelled, export_video, frame_array
+from forge_ltx.media import ExportCancelled, export_still, export_video, frame_array
 
 FFMPEG = shutil.which("ffmpeg")
 
@@ -62,6 +64,39 @@ class ExportTests(unittest.TestCase):
             with self.assertRaises(ExportCancelled):
                 export_video(clip(), None, Path(tmp) / "c.mp4", fps=24, cancelled=lambda: calls.append(1) or len(calls) > 3)
             self.assertEqual(list(Path(tmp).iterdir()), [])
+
+
+@unittest.skipUnless(sys.platform == "win32", "Windows ACLs")
+class PermissionTests(unittest.TestCase):
+    """A saved file has the output folder's permissions, as one Forge writes itself: a Forge started as administrator
+    must not save videos that only administrators can open."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name) / "outputs"
+        self.root.mkdir()
+        # tempfile's folder is itself private: let Users read the outputs, as in a Forge folder
+        subprocess.run(["icacls", str(self.root), "/grant", "*S-1-5-32-545:(OI)(CI)RX"], check=True, capture_output=True)
+        self.reference = self.root / "forge.png"
+        self.reference.write_bytes(b"")
+
+    def acl(self, path):
+        lines = subprocess.check_output(["icacls", str(path)], text=True, errors="replace").splitlines()
+        return sorted(line.replace(str(path), "").strip() for line in lines[:-1] if line.strip())
+
+    def test_still(self):
+        from PIL import Image
+
+        path = export_still(Image.new("RGB", (8, 8)), self.root / "still.png", "")
+        self.assertEqual(self.acl(path), self.acl(self.reference))
+        self.assertEqual(sorted(p.name for p in self.root.iterdir()), ["forge.png", "still.png"])
+
+    @unittest.skipUnless(FFMPEG, "needs ffmpeg on PATH")
+    def test_video(self):
+        path = export_video(clip(frames=3), None, self.root / "clip.mp4", fps=24)
+        self.assertEqual(self.acl(path), self.acl(self.reference))
+        self.assertEqual(sorted(p.name for p in self.root.iterdir()), ["clip.mp4", "forge.png"])
 
 
 class FrameTests(unittest.TestCase):

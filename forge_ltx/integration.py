@@ -250,6 +250,40 @@ def refine(p, samples):
         p.sampler_noise_scheduler_override, p.denoising_strength = saved
 
 
+def video_target(p, seed):
+    """Where Forge Neo saves its own videos, named as it names its images: the Videos output folder (or the single
+    Output Directory, when Settings sets one), the image subfolder pattern when images are saved into subfolders, and
+    the <counter>-<filename pattern> name, so the newest clip sorts last."""
+    from modules import images, shared
+    opts = shared.opts
+    folder = Path(getattr(opts, "outdir_samples", "") or getattr(opts, "outdir_videos", "") or "outputs/videos")
+    prompts = getattr(p, "prompts", None)
+    namegen = images.FilenameGenerator(p, seed, prompts[0] if prompts else p.prompt, image=None)
+    to_dirs = getattr(opts, "save_to_dirs", False)
+    if to_dirs:
+        subfolder = namegen.apply(getattr(opts, "directories_filename_pattern", "") or "[prompt_words]")
+        subfolder = subfolder.lstrip(" ").rstrip("\\ /")
+        if subfolder:
+            folder = folder / subfolder
+    folder.mkdir(parents=True, exist_ok=True)
+    pattern = (getattr(p, "override_settings", None) or {}).get("samples_filename_pattern")
+    if pattern is None:
+        pattern = getattr(opts, "samples_filename_pattern", "") or ("[seed]" if to_dirs else "[seed]-[prompt_spaces]")
+    decoration = namegen.apply(pattern)
+    numbered = getattr(opts, "save_images_add_number", True) or decoration == ""
+    first = images.get_next_sequence_number(str(folder), "") if numbered else 0
+    for n in range(500):
+        if numbered:
+            name = f"{first + n:05}-{decoration}" if decoration else f"{first + n:05}"
+        else:
+            # without the counter a name can repeat: a second clip gets a suffix instead of replacing the first
+            name = decoration if n == 0 else f"{decoration}-{n}"
+        target = folder / f"{name}.mp4"
+        if not target.exists() and not target.with_suffix(".json").exists():
+            return target.resolve()
+    raise LTXError(f"No free file name for the LTX video in {folder}.")
+
+
 def postprocess(p, processed):
     """After Forge's own outputs: write the MP4 with sound next to them."""
     request = getattr(p, "ltx_request", None)
@@ -277,13 +311,13 @@ def _write_output(p, processed, request, generation):
     # [T, H, W, 3] uint8, the form FFmpeg reads
     frames = generation.decoded.clamp(0, 1).mul(255).round().to(torch.uint8).permute(0, 2, 3, 1).contiguous().numpy()
     infotext = processed.infotexts[0] if processed.infotexts else processed.info
-    directory = Path(p.outpath_samples or shared.opts.outdir_samples or "outputs/ltx").resolve()
-    stem = f"ltx-{generation.seed}-{uuid.uuid4().hex[:12]}"
     if request.output == "Still image":
+        directory = Path(p.outpath_samples or shared.opts.outdir_samples or "outputs/ltx").resolve()
+        stem = f"ltx-{generation.seed}-{uuid.uuid4().hex[:12]}"
         output = export_still(Image.fromarray(frames[0]), directory / f"{stem}.png", infotext)
     else:
         audio = generation.waveform if request.include_audio else None
-        output = export_video(frames, audio, directory / f"{stem}.mp4", fps=request.fps, sample_rate=generation.sample_rate,
+        output = export_video(frames, audio, video_target(p, generation.seed), fps=request.fps, sample_rate=generation.sample_rate,
                               ffmpeg=getattr(shared.opts, "ltx_ffmpeg_path", ""), infotext=infotext,
                               cancelled=lambda: shared.state.interrupted)
     sidecar = dict(prompt=p.prompt, negative_prompt=p.negative_prompt, seed=generation.seed, width=request.width,

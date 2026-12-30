@@ -89,6 +89,7 @@ Every prompt and the exact settings are in the **[Examples](https://github.com/e
 
 - Describe what happens and what it sounds like in one prompt - footsteps, rain, engines, music, a line of dialogue
 - Picture and sound are generated together and saved as one MP4, shown in Forge's usual result area
+- Videos go to Forge's own videos folder and are named and sorted into subfolders like your images, so the newest one is always last
 - **FPS** setting (24 by default), and **Frames** for the length - 121 frames are 5 seconds
 - **Include generated audio** checkbox for a silent video
 - **Still image** output for a single picture from the model

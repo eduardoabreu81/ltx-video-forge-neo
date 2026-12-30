@@ -152,6 +152,7 @@ class Panel:
                 keyframe_updates = [gr.update(value=value) for value in keyframe_defaults(version)]
             leaving = not active and saved.get("active")
             if entering:
+                saved["native_preset"] = preset_value
                 saved["native"] = [dict(config, value=value) for config, value in zip(defaults, values)]
                 if preset_value is not None:
                     from .native.presets import preset_fps
@@ -171,8 +172,22 @@ class Panel:
                     updates[4] = gr.update(value=cfg)
                     updates[5] = gr.update(value=steps)
             elif leaving:
-                updates = [gr.update(**config) for config in saved.get("native", [])]
-                saved.pop("native", None)
+                native_snapshot = saved.pop("native", None)
+                snapshot_preset = saved.pop("native_preset", preset_value)
+                if native_snapshot:
+                    switched = snapshot_preset != preset_value
+                    if not switched and preset_value is not None:
+                        # two quick preset switches: the snapshot was taken when the dropdown already showed the second
+                        from .native.presets import shows_preset
+                        switched = shows_preset(preset_value, self.tab == "img2img", values)
+                    if not switched:
+                        updates = [gr.update(**config) for config in native_snapshot]
+                    else:
+                        # leaving through another UI preset: Forge's preset switch has already applied that preset's
+                        # Batch Size / Frames, sampler, schedule, CFG and steps (issue #3). It leaves alone what LTX
+                        # hides: Batch Count, and the Frames slider for a still image
+                        updates[0] = gr.update(visible=native_snapshot[0].get("visible", True))
+                        updates[1] = gr.update(**native_snapshot[1])
             saved["active"] = active
             saved["kind"] = kind if active else None
             saved["version"] = version if active else None
