@@ -7,7 +7,7 @@
 <div align="center">
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
-[![Version](https://img.shields.io/badge/Version-0.3.0-brightgreen)](https://github.com/eduardoabreu81/ltx-video-forge-neo)
+[![Version](https://img.shields.io/badge/Version-0.3.1-brightgreen)](https://github.com/eduardoabreu81/ltx-video-forge-neo)
 ![Status](https://img.shields.io/badge/Status-Work_in_progress-orange)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green)](LICENSE)
 
@@ -46,6 +46,10 @@ Generate **videos with sound** with **[LTX-2.5](https://huggingface.co/Lightrick
 ---
 
 ## 🆕 What's New
+
+### v0.3.1 - Quick Preset Switches
+
+- **Quick preset switches** - picking LTX and then another UI preset right away could still leave LTX's sampler, schedule, CFG, steps and Frames on screen; now they are the ones of the preset you ended on ([#3](https://github.com/eduardoabreu81/ltx-video-forge-neo/issues/3))
 
 ### v0.3.0 - Presets And Videos Where You Expect Them
 
