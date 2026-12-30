@@ -7,7 +7,7 @@
 <div align="center">
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
-[![Version](https://img.shields.io/badge/Version-0.3.2-brightgreen)](https://github.com/eduardoabreu81/ltx-video-forge-neo)
+[![Version](https://img.shields.io/badge/Version-0.3.3-brightgreen)](https://github.com/eduardoabreu81/ltx-video-forge-neo)
 ![Status](https://img.shields.io/badge/Status-Work_in_progress-orange)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green)](LICENSE)
 
@@ -47,20 +47,9 @@ Generate **videos with sound** with **[LTX-2.5](https://huggingface.co/Lightrick
 
 ## 🆕 What's New
 
-### v0.3.2 - Presets That Keep An LTX Checkpoint
+### v0.3.3 - Models In Subfolders
 
-- **Quick switch from another model's preset** - when a UI preset of another model, such as SDXL, keeps an LTX checkpoint, going from it to a third preset right away could bring back the first one's sampler, schedule, CFG, steps and Batch Size; now you get the settings of the preset you ended on
-
-### v0.3.1 - Quick Preset Switches
-
-- **Quick preset switches** - picking LTX and then another UI preset right away could still leave LTX's sampler, schedule, CFG, steps and Frames on screen; now they are the ones of the preset you ended on ([#3](https://github.com/eduardoabreu81/ltx-video-forge-neo/issues/3))
-
-### v0.3.0 - Presets And Videos Where You Expect Them
-
-- **Presets keep their own settings** - switching from LTX to another UI preset, such as Wan, now shows that preset's sampler, schedule, CFG, steps and Frames instead of the ones you had before LTX ([#3](https://github.com/eduardoabreu81/ltx-video-forge-neo/issues/3)), thanks to [@AMGarkin](https://github.com/AMGarkin) for the report and for the original fix in the MiniMax H3 extension
-- **Videos in Forge's videos folder** - they now go to Settings > Paths for saving > Output directory for videos (or the single Output directory, when that is set), in the same subfolders as your images, for example by date
-- **File names in order** - videos are named like your images, `00042-123456789.mp4`, so the newest one sorts last; the JSON file with the settings keeps the same name. Videos you already have stay where they are
-- **Videos open for every user** - with Forge started as administrator on Windows, the saved videos could only be opened by an administrator
+- **Components found in subfolders** - with Settings > "Show filenames without folder" off, the LTX panel said a VAE or text encoder was unavailable and left Components empty, although the video was generated correctly; now it finds them ([#3](https://github.com/eduardoabreu81/ltx-video-forge-neo/issues/3)), thanks to [@AMGarkin](https://github.com/AMGarkin) for the report
 
 Full version history: [Changelog](https://github.com/eduardoabreu81/ltx-video-forge-neo/wiki/Changelog) on the wiki.
 
