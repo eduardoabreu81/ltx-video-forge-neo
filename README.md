@@ -7,7 +7,7 @@
 <div align="center">
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
-[![Version](https://img.shields.io/badge/Version-0.3.3-brightgreen)](https://github.com/eduardoabreu81/ltx-video-forge-neo)
+[![Version](https://img.shields.io/badge/Version-0.4.0-brightgreen)](https://github.com/eduardoabreu81/ltx-video-forge-neo)
 ![Status](https://img.shields.io/badge/Status-Work_in_progress-orange)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green)](LICENSE)
 
@@ -47,9 +47,10 @@ Generate **videos with sound** with **[LTX-2.5](https://huggingface.co/Lightrick
 
 ## 🆕 What's New
 
-### v0.3.3 - Models In Subfolders
+### v0.4.0 - Settings File On Or Off
 
-- **Components found in subfolders** - with Settings > "Show filenames without folder" off, the LTX panel said a VAE or text encoder was unavailable and left Components empty, although the video was generated correctly; now it finds them ([#3](https://github.com/eduardoabreu81/ltx-video-forge-neo/issues/3)), thanks to [@AMGarkin](https://github.com/AMGarkin) for the report
+- **Choose whether to keep the settings file** - the `.json` file next to each video or still image can now be turned off in **Settings > LTX Video**. It stays on by default, and the settings are always saved inside the MP4 or PNG too
+- **The result always shows up** - when the `.json` file could not be written, the finished video did not appear in the result area; now it does, with a note below it
 
 Full version history: [Changelog](https://github.com/eduardoabreu81/ltx-video-forge-neo/wiki/Changelog) on the wiki.
 
