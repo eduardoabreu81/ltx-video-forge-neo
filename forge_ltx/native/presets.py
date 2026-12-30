@@ -91,17 +91,32 @@ def preset_fps(name: str | None = None) -> int:
     return found.fps or default.fps or 0
 
 
-def shows_preset(name: str, is_img2img: bool, values) -> bool:
-    """Whether the controls on screen (batch size, batch count, sampler, schedule, CFG, steps) are the ones the UI
-    preset sets, as right after Forge's preset switch. Without the registry there is no telling: False."""
+def preset_values(name: str, is_img2img: bool):
+    """(batch size, sampler, schedule, CFG, steps) of a UI preset for the tab, as Forge's preset switch puts them on
+    screen; 0 is a CFG or steps the preset leaves alone. None before the registry or for a name Forge does not have."""
     found = _registry_preset(name) if uses_registry() else None
     if found is None:
-        return False
+        return None
     own = found.i2i if is_img2img else found.t2i
+    return own.batch_size, own.sampler, own.scheduler, own.cfg, own.step
+
+
+def entered_from_ltx(name: str, is_img2img: bool, values) -> bool:
+    """Whether the controls on screen on entering LTX (batch size, batch count, sampler, schedule, CFG, steps) were
+    already an LTX preset's while the dropdown showed another one, name: a second preset switch came before the first
+    was done, so they are not what the user had under it. False without the registry, where there is no telling."""
+    found = _registry_preset(name) if uses_registry() else None
+    if found is None or found.arch == PRESET:
+        return False
+    from modules_forge import main_entry
+
     batch_size, _, sampler, scheduler, cfg, steps = values
-    # Forge leaves CFG and steps alone when the preset has 0
-    return ((batch_size, sampler, scheduler) == (own.batch_size, own.sampler, own.scheduler)
-            and (own.cfg <= 0 or cfg == own.cfg) and (own.step <= 0 or steps == own.step))
+    for other, preset in main_entry.ALL_PRESETS.items():
+        if preset.arch == PRESET:
+            own = preset_values(other, is_img2img)
+            if own[:3] == (batch_size, sampler, scheduler) and own[3] in (0, cfg) and own[4] in (0, steps):
+                return True
+    return False
 
 
 def preset() -> dict:

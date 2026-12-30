@@ -176,10 +176,17 @@ class Panel:
                 snapshot_preset = saved.pop("native_preset", preset_value)
                 if native_snapshot:
                     switched = snapshot_preset != preset_value
-                    if not switched and preset_value is not None:
+                    own = None
+                    if preset_value is not None:
+                        from .native.presets import (
+                            entered_from_ltx,
+                            preset_fps,
+                            preset_values,
+                        )
+                        is_img2img = self.tab == "img2img"
                         # two quick preset switches: the snapshot was taken when the dropdown already showed the second
-                        from .native.presets import shows_preset
-                        switched = shows_preset(preset_value, self.tab == "img2img", values)
+                        switched = switched or entered_from_ltx(preset_value, is_img2img, [c["value"] for c in native_snapshot])
+                        own = preset_values(preset_value, is_img2img) if switched else None
                     if not switched:
                         updates = [gr.update(**config) for config in native_snapshot]
                     else:
@@ -188,6 +195,15 @@ class Panel:
                         # hides: Batch Count, and the Frames slider for a still image
                         updates[0] = gr.update(visible=native_snapshot[0].get("visible", True))
                         updates[1] = gr.update(**native_snapshot[1])
+                        if own is not None:
+                            # and again here, since what LTX set on entering may have reached the screen after it
+                            batch_size, sampler, scheduler, cfg, steps = own
+                            updates[0] = gr.update(**preset_frame_view(preset_fps(preset_value), batch_size))
+                            updates[2] = gr.update(value=sampler)
+                            updates[3] = gr.update(value=scheduler)
+                            # 0 is a preset without its own: Forge leaves the one on screen, which was LTX's
+                            updates[4] = gr.update(value=cfg if cfg > 0 else native_snapshot[4]["value"])
+                            updates[5] = gr.update(value=steps if steps > 0 else native_snapshot[5]["value"])
             saved["active"] = active
             saved["kind"] = kind if active else None
             saved["version"] = version if active else None

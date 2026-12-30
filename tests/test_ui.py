@@ -10,9 +10,11 @@ from unittest.mock import patch
 # imported before the stand-ins go in: torch cannot be imported twice in a process
 import torch  # noqa: F401
 
+from forge_ltx.native import schedules  # noqa: F401
+
 NOTHING = {"__type__": "update"}
-FPS = {"wan": 16}
-WAN = (81, 1, "Euler", "Simple", 5, 20)  # what Forge's preset switch puts on screen
+WAN = (81, 1, "Euler", "Simple", 5, 20)  # what Forge's preset switch puts on screen for the wan preset below
+LTX = (1, 3, "Euler a", "LTX Distilled", 1, 8)  # and for the ltx one, with the user's Batch Count
 
 
 @unittest.skipUnless(importlib.util.find_spec("gradio"), "needs gradio")
@@ -22,10 +24,22 @@ class PresetSwitchTests(unittest.TestCase):
 
         from forge_ltx import ui
 
-        stub = types.ModuleType("forge_ltx.native.presets")
-        stub.preset_fps = lambda name=None: FPS.get(name, 1)
-        stub.shows_preset = lambda name, is_img2img, values: name == "wan" and tuple(values) == WAN
-        patches = [patch.dict(sys.modules, {"forge_ltx.native.presets": stub}),
+        def preset(name, fps, *values):
+            part = types.SimpleNamespace(**dict(zip(("batch_size", "sampler", "scheduler", "cfg", "step"), values)))
+            return types.SimpleNamespace(name=name, arch=name, t2i=part, hr=part, i2i=part, fps=fps)
+
+        # Forge Neo's preset registry, as far as native/presets.py reads it
+        every = {p.name: p for p in (preset("sd", 0, 1, "DPM++ 2M", "Automatic", 7, 20), preset("wan", 16, 81, "Euler", "Simple", 5, 20),
+                                     preset("ltx", 0, 1, "Euler a", "LTX Distilled", 1.0, 8))}
+        forge = types.ModuleType("modules_forge")
+        forge.main_entry = types.ModuleType("modules_forge.main_entry")
+        forge.main_entry.ALL_PRESETS = forge.main_entry.DEFAULTS = every
+        forge.presets = types.ModuleType("modules_forge.presets")
+        forge.presets.register_arch = lambda arch, preset: None
+        sys.modules.pop("forge_ltx.native.presets", None)
+        self.addCleanup(sys.modules.pop, "forge_ltx.native.presets", None)
+        patches = [patch.dict(sys.modules, {"modules_forge": forge, "modules_forge.presets": forge.presets,
+                                            "modules_forge.main_entry": forge.main_entry}),
                    patch.object(ui, "checkpoint_info", lambda value: types.SimpleNamespace(filename=value)),
                    patch.object(ui, "inspect_model", self.inspect), patch.object(ui, "upscaler_names", list)]
         for patcher in patches:
@@ -76,32 +90,46 @@ class PresetSwitchTests(unittest.TestCase):
         self.assertEqual([update["value"] for update in native[2:]], ["Euler a", "LTX Distilled", 1.0, 8])
         return saved
 
+    def assert_wan(self, native):
+        """The wan preset on screen, with the user's Batch Count back."""
+        self.assertEqual([update["value"] for update in native], [81, 3, "Euler", "Simple", 5, 20])
+        self.assertEqual((native[0]["label"], native[0]["maximum"], native[0]["step"], native[0]["visible"]),
+                         ("Frames", 241, 16, True))
+        self.assertTrue(native[1]["visible"])
+
     def test_another_preset_keeps_its_own_values(self):
         # Forge's preset switch has already applied Wan's frames, sampler, schedule, CFG and steps (#3)
-        visible, saved, native = self.call("other.safetensors", self.enter(), WAN, "wan")
-        self.assertFalse(visible)
+        for output in ("Video", "Still image"):  # a still image hides the Frames slider, and Forge leaves it hidden
+            with self.subTest(output=output):
+                visible, saved, native = self.call("other.safetensors", self.enter(output), WAN, "wan", output)
+                self.assertFalse(visible)
+                self.assert_wan(native)
+                self.assertNotIn("native", saved)
+                self.assertNotIn("native_preset", saved)
+                # the module change that follows the checkpoint's leaves everything alone
+                self.assertEqual(self.call("other.safetensors", saved, (81, 3, *WAN[2:]), "wan", output)[2], [NOTHING] * 6)
+
+    def test_two_quick_preset_switches(self):
+        # entered with the dropdown still on LTX or already on Wan, and left with Wan's values on screen or with the
+        # ones LTX sets on entering, which reached it after Wan's
+        for entered in ("ltx", "wan"):
+            for on_screen in (WAN, (121, 1, "Euler a", "LTX Distilled", 1, 8), (9, 1, "Euler a", "LTX Distilled", 1, 8)):
+                for output in ("Video", "Still image"):
+                    with self.subTest(entered=entered, on_screen=on_screen, output=output):
+                        _, saved, _ = self.call("ltx.safetensors", {"active": False}, LTX, entered, output)
+                        self.assert_wan(self.call("other.safetensors", saved, on_screen, "wan", output)[2])
+
+    def test_a_preset_without_registry_or_name_only_gets_back_what_ltx_hides(self):
+        _, _, native = self.call("other.safetensors", self.enter("Still image"), WAN, "gone", "Still image")
         self.assertEqual(native[0], {"visible": True, **NOTHING})
         self.assertEqual((native[1]["value"], native[1]["visible"]), (3, True))
         self.assertEqual(native[2:], [NOTHING] * 4)
-        self.assertNotIn("native", saved)
-        self.assertNotIn("native_preset", saved)
-        # the module change that follows the checkpoint's leaves everything alone
-        self.assertEqual(self.call("other.safetensors", saved, (81, 3, "Euler", "Simple", 5, 20), "wan")[2], [NOTHING] * 6)
 
-    def test_two_quick_preset_switches(self):
-        # the LTX event ran when the dropdown already showed the next preset, so the snapshot carries that name
-        native = (1, 1, "Euler a", "LTX Distilled", 1, 8)
-        _, saved, _ = self.call("ltx.safetensors", {"active": False}, native, "wan")
-        _, _, native = self.call("other.safetensors", saved, WAN, "wan")
-        self.assertEqual(native[0], {"visible": True, **NOTHING})
-        self.assertEqual((native[1]["value"], native[1]["visible"]), (1, True))
-        self.assertEqual(native[2:], [NOTHING] * 4)
-
-    def test_leaving_a_still_image_shows_the_frames_slider_again(self):
-        # a still image hides it, and Forge's preset switch does not touch its visibility
-        _, _, native = self.call("other.safetensors", self.enter("Still image"), WAN, "wan",
-                                 "Still image")
-        self.assertEqual(native[0], {"visible": True, **NOTHING})
+    def test_a_checkpoint_change_in_the_ltx_preset_restores_what_was_there(self):
+        _, saved, _ = self.call("ltx.safetensors", {"active": False}, LTX, "ltx")
+        _, _, native = self.call("other.safetensors", saved, (121, 1, "Euler a", "LTX Distilled", 1, 8), "ltx")
+        self.assertEqual([update["value"] for update in native], list(LTX))
+        self.assertEqual((native[0]["maximum"], native[0]["label"]), (8, "Batch Size"))
 
     def test_a_checkpoint_change_in_the_same_preset_restores_everything(self):
         _, saved, native = self.call("other.safetensors", self.enter(), (121, 1, "Euler a", "LTX Distilled", 1, 8), "sd")

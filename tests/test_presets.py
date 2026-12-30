@@ -140,17 +140,25 @@ class RegistryFpsTests(PresetCase):
         self.main_entry.ALL_PRESETS = {"LTX Video": forge_preset("LTX Video", "ltx", 24)}
         self.assertEqual(self.presets.preset_fps(), 24)
 
-    def test_the_controls_right_after_a_preset_switch(self):
-        first = types.SimpleNamespace(batch_size=81, sampler="Euler", scheduler="Simple", cfg=1.0, step=4)
-        self.main_entry.ALL_PRESETS["Wan 2.2"].t2i = first
-        self.main_entry.ALL_PRESETS["Wan 2.2"].i2i = types.SimpleNamespace(**{**vars(first), "step": 0})
-        shows = self.presets.shows_preset
-        self.assertTrue(shows("Wan 2.2", False, (81, 3, "Euler", "Simple", 1, 4)))
-        self.assertFalse(shows("Wan 2.2", False, (81, 3, "Euler", "Simple", 1, 8)))
-        self.assertFalse(shows("Wan 2.2", False, (121, 1, "Euler", "Simple", 1, 4)))
-        # no steps of its own: Forge keeps the ones on screen
-        self.assertTrue(shows("Wan 2.2", True, (81, 3, "Euler", "Simple", 1, 30)))
-        self.assertFalse(shows("Gone", False, (81, 3, "Euler", "Simple", 1, 4)))
+    def test_the_values_of_a_preset(self):
+        self.main_entry.ALL_PRESETS["Wan 2.2"].t2i = part = types.SimpleNamespace(
+            batch_size=81, sampler="Euler", scheduler="Simple", cfg=1.0, step=4)
+        self.main_entry.ALL_PRESETS["Wan 2.2"].i2i = types.SimpleNamespace(**{**vars(part), "step": 0})
+        self.assertEqual(self.presets.preset_values("Wan 2.2", False), (81, "Euler", "Simple", 1.0, 4))
+        self.assertEqual(self.presets.preset_values("Wan 2.2", True), (81, "Euler", "Simple", 1.0, 0))
+        self.assertIsNone(self.presets.preset_values("Gone", False))
+
+    def test_entering_ltx_when_the_dropdown_already_shows_another_preset(self):
+        ltx = types.SimpleNamespace(batch_size=1, sampler="Euler a", scheduler="LTX Distilled", cfg=1.0, step=8)
+        self.main_entry.ALL_PRESETS["LTX Video"].t2i = self.main_entry.ALL_PRESETS["LTX Video"].i2i = ltx
+        entered = self.presets.entered_from_ltx
+        on_screen = (1, 3, "Euler a", "LTX Distilled", 1, 8)
+        self.assertTrue(entered("Wan 2.2", False, on_screen))
+        self.assertTrue(entered("Wan 2.2", True, on_screen))
+        # the user's own values under Wan, an LTX preset in the dropdown, and a name Forge does not have
+        self.assertFalse(entered("Wan 2.2", False, (33, 3, "Euler a", "LTX Distilled", 1, 8)))
+        self.assertFalse(entered("LTX Video", False, on_screen))
+        self.assertFalse(entered("Gone", False, on_screen))
 
     def test_ltx_keeps_the_batch_size_view(self):
         from forge_ltx.ui_state import preset_frame_view
@@ -172,6 +180,9 @@ class TablesFpsTests(PresetCase):
                              "modules.shared": module("modules.shared", opts=opts)})
         self.assertFalse(presets.uses_registry())
         self.assertEqual((presets.preset_fps("ltx"), presets.preset_fps("wan"), presets.preset_fps()), (1, 16, 16))
+        # no telling what a preset switch put on screen
+        self.assertIsNone(presets.preset_values("wan", False))
+        self.assertFalse(presets.entered_from_ltx("wan", False, (1, 1, "Euler a", "LTX Distilled", 1, 8)))
 
 
 if __name__ == "__main__":
