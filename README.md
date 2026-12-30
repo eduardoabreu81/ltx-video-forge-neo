@@ -7,7 +7,7 @@
 <div align="center">
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
-[![Version](https://img.shields.io/badge/Version-0.3.1-brightgreen)](https://github.com/eduardoabreu81/ltx-video-forge-neo)
+[![Version](https://img.shields.io/badge/Version-0.3.2-brightgreen)](https://github.com/eduardoabreu81/ltx-video-forge-neo)
 ![Status](https://img.shields.io/badge/Status-Work_in_progress-orange)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green)](LICENSE)
 
@@ -46,6 +46,10 @@ Generate **videos with sound** with **[LTX-2.5](https://huggingface.co/Lightrick
 ---
 
 ## 🆕 What's New
+
+### v0.3.2 - Presets That Keep An LTX Checkpoint
+
+- **Quick switch from another model's preset** - when a UI preset of another model, such as SDXL, keeps an LTX checkpoint, going from it to a third preset right away could bring back the first one's sampler, schedule, CFG, steps and Batch Size; now you get the settings of the preset you ended on
 
 ### v0.3.1 - Quick Preset Switches
 
