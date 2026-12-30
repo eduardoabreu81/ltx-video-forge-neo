@@ -101,21 +101,24 @@ def preset_values(name: str, is_img2img: bool):
     return own.batch_size, own.sampler, own.scheduler, own.cfg, own.step
 
 
-def entered_from_ltx(name: str, is_img2img: bool, values) -> bool:
+def entered_from_another(name: str, is_img2img: bool, values, is_ltx) -> bool:
     """Whether the controls on screen on entering LTX (batch size, batch count, sampler, schedule, CFG, steps) were
-    already an LTX preset's while the dropdown showed another one, name: a second preset switch came before the first
-    was done, so they are not what the user had under it. False without the registry, where there is no telling."""
+    another preset's while the dropdown already showed name: a second preset switch came before the first was done, so
+    they are not what the user had under it. The other one brought the LTX checkpoint: an LTX preset, or one Forge
+    keeps an LTX checkpoint for (is_ltx tells, from its name). False without the registry, where there is no telling."""
     found = _registry_preset(name) if uses_registry() else None
     if found is None or found.arch == PRESET:
         return False
+    from modules import shared
     from modules_forge import main_entry
 
+    models = getattr(shared.opts, "forge_preset_models", None) or {}
     batch_size, _, sampler, scheduler, cfg, steps = values
     for other, preset in main_entry.ALL_PRESETS.items():
-        if preset.arch == PRESET:
-            own = preset_values(other, is_img2img)
-            if own[:3] == (batch_size, sampler, scheduler) and own[3] in (0, cfg) and own[4] in (0, steps):
-                return True
+        own = preset_values(other, is_img2img)
+        if (other != name and own[:3] == (batch_size, sampler, scheduler) and own[3] in (0, cfg) and own[4] in (0, steps)
+                and (preset.arch == PRESET or is_ltx((models.get(other) or {}).get("checkpoint")))):
+            return True
     return False
 
 

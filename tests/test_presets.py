@@ -150,8 +150,13 @@ class RegistryFpsTests(PresetCase):
 
     def test_entering_ltx_when_the_dropdown_already_shows_another_preset(self):
         ltx = types.SimpleNamespace(batch_size=1, sampler="Euler a", scheduler="LTX Distilled", cfg=1.0, step=8)
-        self.main_entry.ALL_PRESETS["LTX Video"].t2i = self.main_entry.ALL_PRESETS["LTX Video"].i2i = ltx
-        entered = self.presets.entered_from_ltx
+        wan = types.SimpleNamespace(batch_size=81, sampler="Euler", scheduler="Simple", cfg=1.0, step=0)
+        for name, part in (("LTX Video", ltx), ("Wan 2.2", ltx), ("My Wan", wan)):
+            self.main_entry.ALL_PRESETS[name].t2i = self.main_entry.ALL_PRESETS[name].i2i = part
+
+        def entered(*args):
+            return self.presets.entered_from_another(*args, lambda checkpoint: checkpoint == "ltx.safetensors")
+
         on_screen = (1, 3, "Euler a", "LTX Distilled", 1, 8)
         self.assertTrue(entered("Wan 2.2", False, on_screen))
         self.assertTrue(entered("Wan 2.2", True, on_screen))
@@ -159,6 +164,14 @@ class RegistryFpsTests(PresetCase):
         self.assertFalse(entered("Wan 2.2", False, (33, 3, "Euler a", "LTX Distilled", 1, 8)))
         self.assertFalse(entered("LTX Video", False, on_screen))
         self.assertFalse(entered("Gone", False, on_screen))
+        # another model's preset counts when Forge keeps an LTX checkpoint for it
+        on_screen = (81, 3, "Euler", "Simple", 1, 30)
+        self.assertFalse(entered("Wan 2.2", False, on_screen))
+        self.opts.forge_preset_models = {"My Wan": {"checkpoint": "wan.safetensors"}}
+        self.assertFalse(entered("Wan 2.2", False, on_screen))
+        self.opts.forge_preset_models = {"My Wan": {"checkpoint": "ltx.safetensors"}}
+        self.assertTrue(entered("Wan 2.2", False, on_screen))
+        self.assertFalse(entered("My Wan", False, on_screen))
 
     def test_ltx_keeps_the_batch_size_view(self):
         from forge_ltx.ui_state import preset_frame_view
@@ -182,7 +195,7 @@ class TablesFpsTests(PresetCase):
         self.assertEqual((presets.preset_fps("ltx"), presets.preset_fps("wan"), presets.preset_fps()), (1, 16, 16))
         # no telling what a preset switch put on screen
         self.assertIsNone(presets.preset_values("wan", False))
-        self.assertFalse(presets.entered_from_ltx("wan", False, (1, 1, "Euler a", "LTX Distilled", 1, 8)))
+        self.assertFalse(presets.entered_from_another("wan", False, (1, 1, "Euler a", "LTX Distilled", 1, 8), bool))
 
 
 if __name__ == "__main__":

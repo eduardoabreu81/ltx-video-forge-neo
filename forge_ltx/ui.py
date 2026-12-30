@@ -35,6 +35,15 @@ def _in_blocks():
     return gr.context.Context.root_block is not None
 
 
+def is_ltx_checkpoint(value) -> bool:
+    info = checkpoint_info(value) if value else None
+    try:
+        item = inspect_model(info.filename) if info else None
+    except LTXError:
+        return False
+    return item is not None and item.role == "dit"
+
+
 def capture(component, **kwargs):
     elem_id = getattr(component, "elem_id", None)
     if elem_id:
@@ -179,13 +188,14 @@ class Panel:
                     own = None
                     if preset_value is not None:
                         from .native.presets import (
-                            entered_from_ltx,
+                            entered_from_another,
                             preset_fps,
                             preset_values,
                         )
                         is_img2img = self.tab == "img2img"
                         # two quick preset switches: the snapshot was taken when the dropdown already showed the second
-                        switched = switched or entered_from_ltx(preset_value, is_img2img, [c["value"] for c in native_snapshot])
+                        switched = switched or entered_from_another(
+                            preset_value, is_img2img, [c["value"] for c in native_snapshot], is_ltx_checkpoint)
                         own = preset_values(preset_value, is_img2img) if switched else None
                     if not switched:
                         updates = [gr.update(**config) for config in native_snapshot]

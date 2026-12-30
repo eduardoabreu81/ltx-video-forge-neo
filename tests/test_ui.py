@@ -38,7 +38,11 @@ class PresetSwitchTests(unittest.TestCase):
         forge.presets.register_arch = lambda arch, preset: None
         sys.modules.pop("forge_ltx.native.presets", None)
         self.addCleanup(sys.modules.pop, "forge_ltx.native.presets", None)
-        patches = [patch.dict(sys.modules, {"modules_forge": forge, "modules_forge.presets": forge.presets,
+        # Forge stores a checkpoint per preset, so another model's can hold an LTX one
+        modules = types.ModuleType("modules")
+        modules.shared = types.SimpleNamespace(opts=types.SimpleNamespace(forge_preset_models={
+            "sd": {"checkpoint": "ltx.safetensors"}, "wan": {"checkpoint": "other.safetensors"}}))
+        patches = [patch.dict(sys.modules, {"modules": modules, "modules_forge": forge, "modules_forge.presets": forge.presets,
                                             "modules_forge.main_entry": forge.main_entry}),
                    patch.object(ui, "checkpoint_info", lambda value: types.SimpleNamespace(filename=value)),
                    patch.object(ui, "inspect_model", self.inspect), patch.object(ui, "upscaler_names", list)]
@@ -118,6 +122,19 @@ class PresetSwitchTests(unittest.TestCase):
                     with self.subTest(entered=entered, on_screen=on_screen, output=output):
                         _, saved, _ = self.call("ltx.safetensors", {"active": False}, LTX, entered, output)
                         self.assert_wan(self.call("other.safetensors", saved, on_screen, "wan", output)[2])
+
+    def test_a_quick_switch_from_another_models_preset_that_keeps_an_ltx_checkpoint(self):
+        # the snapshot has sd's values and wan's name
+        for on_screen in (WAN, (121, 1, "Euler a", "LTX Distilled", 1, 8)):
+            with self.subTest(on_screen=on_screen):
+                _, saved, _ = self.call("ltx.safetensors", {"active": False}, (1, 3, "DPM++ 2M", "Automatic", 7, 20), "wan")
+                self.assert_wan(self.call("other.safetensors", saved, on_screen, "wan")[2])
+
+    def test_a_checkpoint_change_under_wan_restores_the_users_own_values(self):
+        before = (33, 2, "DPM++ 2M", "Automatic", 7, 20)
+        _, saved, _ = self.call("ltx.safetensors", {"active": False}, before, "wan")
+        _, _, native = self.call("other.safetensors", saved, (121, 1, "Euler a", "LTX Distilled", 1, 8), "wan")
+        self.assertEqual([update["value"] for update in native], list(before))
 
     def test_a_preset_without_registry_or_name_only_gets_back_what_ltx_hides(self):
         _, _, native = self.call("other.safetensors", self.enter("Still image"), WAN, "gone", "Still image")
