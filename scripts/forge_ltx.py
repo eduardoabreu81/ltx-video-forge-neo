@@ -74,6 +74,8 @@ class Script(scripts.Script):
 def settings():
     section = ("forge_ltx", "LTX Video")
     shared.opts.add_option("ltx_ffmpeg_path", shared.OptionInfo("", "LTX FFmpeg executable (empty = automatic)", section=section))
+    shared.opts.add_option(integration.JSON_SETTING, shared.OptionInfo(
+        True, "Save the settings in a .json file next to each video or still image", section=section).info("they are always inside the file too"))
 
 
 script_callbacks.on_ui_settings(settings)

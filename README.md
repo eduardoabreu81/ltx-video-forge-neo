@@ -217,7 +217,7 @@ The extension sets these by itself when you select an LTX checkpoint.
 - Use **two stages** for the final video, and one stage at a small size to try ideas quickly
 - Start with a short clip to check your setup, then go longer
 - Keep the same seed when comparing settings - and remember that the same seed gives a different video in Forge and in ComfyUI
-- Keep the MP4 and the JSON file saved next to it - it records the settings
+- Keep the MP4 and the JSON file saved next to it - it records the settings. If you do not want that file, turn it off in **Settings** → **LTX Video**: the settings are also inside the MP4
 - The LTX models have their own [license](https://huggingface.co/Lightricks/LTX-2.5): free for commercial use below US$ 10 million of yearly revenue - check it before using the videos
 
 ---

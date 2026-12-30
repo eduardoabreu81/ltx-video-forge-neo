@@ -16,6 +16,7 @@ from .models import inspect_model, resolve_components
 
 # img2img Resize mode "Just resize (latent upscale)": it would interpolate the placeholder latent
 LATENT_UPSCALE = 3
+JSON_SETTING = "ltx_save_json"
 
 
 def checkpoint_info(value):
@@ -329,6 +330,10 @@ def _write_output(p, processed, request, generation):
                    upscaler=Path(p.ltx_upscaler).name if request.two_stage else None,
                    first_frame=bool(getattr(p, "ltx_first_frame", False)),
                    last_frame=getattr(p, "ltx_last_frame", None) is not None, infotext=infotext)
-    Path(output).with_suffix(".json").write_text(json.dumps(sidecar, indent=2), encoding="utf-8")
+    if getattr(shared.opts, JSON_SETTING, True):
+        try:
+            Path(output).with_suffix(".json").write_text(json.dumps(sidecar, indent=2), encoding="utf-8")
+        except OSError as error:  # the result is saved, with its settings inside
+            processed.comments += f"LTX settings not written next to it: {error}\n"
     processed.video_path = output
     processed.comments += f"LTX {request.output.lower()} saved to {output}\n"

@@ -122,6 +122,16 @@ class VideoNameTests(unittest.TestCase):
     def test_a_still_image_stays_with_the_images(self):
         path = self.write("Still image")
         self.assertEqual((path.parent, path.suffix), ((self.root / "images").resolve(), ".png"))
+        self.assertTrue(path.with_suffix(".json").is_file())
+
+    def test_the_settings_file_can_be_turned_off(self):
+        self.opts.ltx_save_json = False
+        path = self.write("Still image")
+        self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_a_result_stays_when_its_settings_cannot_be_written(self):
+        with patch.object(Path, "write_text", side_effect=PermissionError("read only")):
+            self.assertTrue(self.write("Still image").is_file())
 
 
 if __name__ == "__main__":
